@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>おみくじ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#9c1f26;
+    --bg-deep:#641016;
+    --paper:#fffdf6;
+    --ink:#33302a;
+    --ink-soft:#6f6a5e;
+    --orange:#f5821f;
+    --orange-deep:#d96a08;
+    --red:#c62f24;
+    --gold:#e8b84b;
+    --gold-deep:#b97f14;
+    --leaf:#2e9e5b;
+    --line:#ecd9ae;
+    --btn-shadow:#8a5a00;
+    --bad:#44507a;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#6d141b; --bg-deep:#420a0f; }
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 10% 6%, rgba(255,214,140,.20) 0 22px, transparent 23px),
+      radial-gradient(circle at 90% 16%, rgba(255,182,193,.16) 0 16px, transparent 17px),
+      radial-gradient(circle at 82% 86%, rgba(255,214,140,.16) 0 28px, transparent 29px),
+      radial-gradient(circle at 6% 70%, rgba(255,182,193,.13) 0 14px, transparent 15px),
+      radial-gradient(rgba(255,230,180,.14) 1.6px, transparent 1.7px),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    background-size:auto, auto, auto, auto, 34px 34px, auto;
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{ max-width:540px; margin:0 auto; padding:20px 16px 36px; }
+
+  /* ---------- header ---------- */
+  header{ text-align:center; color:#fff; padding-top:6px; }
+  .hero-row{
+    display:flex; align-items:flex-end; justify-content:center; gap:6px;
+  }
+  .kadomatsu{ width:66px; height:auto; flex:0 0 auto; }
+  .mascot{ width:132px; height:132px; display:block; flex:0 1 auto; }
+  h1{
+    margin:4px 0 4px;
+    font-size:clamp(30px,8.6vw,42px);
+    font-weight:900;
+    letter-spacing:.05em;
+    text-shadow:0 3px 0 rgba(0,0,0,.22);
+  }
+  .lead{ margin:0; font-size:15px; font-weight:700; color:#ffe3b3; }
+
+  /* ---------- draw button ---------- */
+  .draw-area{ margin:20px 0 18px; text-align:center; }
+  #drawBtn{
+    appearance:none; border:none; cursor:pointer;
+    width:100%; max-width:420px; min-height:72px;
+    font-family:inherit; font-size:26px; font-weight:900; letter-spacing:.08em;
+    color:#5f1116; background:linear-gradient(180deg,#ffd97a,#f0ad2e);
+    border-radius:999px;
+    box-shadow:0 7px 0 var(--btn-shadow), 0 14px 24px rgba(0,0,0,.32);
+    transition:transform .08s ease, box-shadow .08s ease, opacity .2s;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+  }
+  #drawBtn:active:not(:disabled){
+    transform:translateY(5px);
+    box-shadow:0 2px 0 var(--btn-shadow), 0 8px 16px rgba(0,0,0,.32);
+  }
+  #drawBtn:disabled{ opacity:.8; cursor:wait; }
+  .draw-note{ margin:12px 0 0; color:#ffd9c9; font-size:13px; font-weight:700; }
+
+  /* ---------- result paper ---------- */
+  .paper{
+    display:none;
+    position:relative;
+    background:var(--paper);
+    border:3px solid var(--gold);
+    border-radius:18px;
+    padding:26px 22px 24px;
+    box-shadow:0 18px 36px rgba(0,0,0,.35);
+    overflow:hidden;
+  }
+  .paper::before{
+    content:""; position:absolute; inset:8px;
+    border:2px solid var(--line); border-radius:12px; pointer-events:none;
+  }
+  .paper.show{ display:block; }
+  .paper-inner{ position:relative; text-align:center; }
+
+  .result{ display:none; }
+  .result.show{ display:block; animation:pop .70s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes pop{
+    from{ opacity:0; transform:translateY(16px) scale(.96); }
+    to{ opacity:1; transform:none; }
+  }
+  .fortune-label{ margin:0; font-size:13px; font-weight:900; letter-spacing:.35em; color:var(--ink-soft); }
+  .fortune{
+    margin:2px 0 0;
+    font-family:"Kaisei Decol",serif; font-weight:700;
+    font-size:clamp(56px,16vw,76px); line-height:1.15; color:var(--red);
+  }
+  .fortune.bad{ color:var(--bad); }
+  .message{
+    margin:14px auto 0; max-width:38ch;
+    font-size:16.5px; line-height:1.9; font-weight:700;
+  }
+  .divider{ display:flex; align-items:center; gap:10px; margin:18px 4px 14px; color:var(--gold-deep); }
+  .divider::before,.divider::after{ content:""; flex:1; border-top:2px dashed var(--line); }
+  .divider span{ font-size:12px; font-weight:900; letter-spacing:.2em; }
+
+  .cats{ display:grid; grid-template-columns:1fr 1fr; gap:11px 18px; text-align:left; padding:0 2px; }
+  .cat{ display:flex; align-items:baseline; gap:9px; font-size:15px; line-height:1.45; }
+  .cat .name{ font-weight:900; color:var(--red); white-space:nowrap; }
+  .cat .verdict{ font-weight:700; min-width:0; }
+
+  .lucky{
+    margin-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  }
+  .lucky .box{
+    background:#fdf0d3; border-radius:12px; padding:10px 8px;
+  }
+  .lucky .k{ font-size:11.5px; font-weight:900; letter-spacing:.14em; color:var(--gold-deep); }
+  .lucky .v{ font-size:16px; font-weight:900; margin-top:2px; line-height:1.4; }
+  .phrase{
+    margin:16px 0 0; font-size:15px; font-weight:700; line-height:1.8; color:var(--ink);
+  }
+  .phrase .k{ display:block; font-size:11.5px; font-weight:900; letter-spacing:.2em; color:var(--red); margin-bottom:2px; }
+
+  .seal{
+    position:absolute; right:16px; top:14px;
+    width:52px; height:52px; border-radius:10px;
+    background:var(--red); color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-family:"Kaisei Decol",serif; font-weight:700; font-size:15px; line-height:1.25;
+    transform:rotate(6deg);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);
+    text-align:center;
+  }
+
+  /* ---------- actions under result ---------- */
+  .actions{ display:none; gap:10px; margin-top:16px; }
+  .actions.show{ display:flex; }
+  .actions button{
+    flex:1; min-height:56px; cursor:pointer;
+    font-family:inherit; font-size:16.5px; font-weight:900;
+    border-radius:999px; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+    transition:transform .08s ease, box-shadow .08s ease;
+  }
+  #againBtn{
+    border:none; color:#5f1116;
+    background:linear-gradient(180deg,#ffd97a,#f0ad2e);
+    box-shadow:0 5px 0 var(--btn-shadow);
+  }
+  #againBtn:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--btn-shadow); }
+  #saveBtn{
+    border:2.5px solid #fff; color:#fff; background:rgba(255,255,255,.12);
+  }
+  #saveBtn:active{ transform:translateY(2px); }
+  .save-note{ text-align:center; color:#ffd9c9; font-size:13px; font-weight:700; min-height:20px; margin:10px 0 0; }
+
+  /* ---------- 画像プレビュー ---------- */
+  .img-overlay{
+    display:none; position:fixed; inset:0; z-index:20;
+    background:rgba(30,4,6,.88);
+    padding:18px 16px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    overflow-y:auto;
+  }
+  .img-overlay.show{ display:block; }
+  .img-overlay-inner{ max-width:460px; margin:0 auto; text-align:center; }
+  .img-overlay p{
+    margin:4px 0 14px; color:#ffe3b3; font-size:16px; font-weight:900; line-height:1.7;
+  }
+  .img-overlay img{
+    display:block; width:100%; height:auto; border-radius:14px;
+    box-shadow:0 18px 36px rgba(0,0,0,.45);
+    -webkit-touch-callout:default;
+  }
+  .img-overlay-actions{ display:flex; gap:10px; margin-top:16px; }
+  .img-overlay-actions a, .img-overlay-actions button{
+    flex:1; min-height:56px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    font-family:inherit; font-size:16.5px; font-weight:900; text-decoration:none;
+    border-radius:999px; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+  }
+  #closeImgBtn{
+    border:2.5px solid #fff; color:#fff; background:rgba(255,255,255,.12);
+  }
+
+  /* ---------- drawing stage ---------- */
+  .stage{
+    display:none; position:relative; text-align:center;
+    padding:10px 0 4px;
+  }
+  .stage.show{ display:block; }
+  .stage .rays{
+    position:absolute; left:50%; top:6px; width:300px; height:300px;
+    margin-left:-150px; border-radius:50%; opacity:0; pointer-events:none;
+    background:repeating-conic-gradient(from 0deg, rgba(255,217,122,.35) 0deg 10deg, transparent 10deg 24deg);
+    -webkit-mask-image:radial-gradient(circle, #000 0 42%, transparent 68%);
+            mask-image:radial-gradient(circle, #000 0 42%, transparent 68%);
+    transition:opacity .7s ease;
+  }
+  .stage.phase-glow .rays{ opacity:1; animation:spin 12s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .box-wrap{ position:relative; display:inline-block; transform-origin:50% 92%; }
+  .stage.phase-shake .box-wrap{ animation:boxShake .22s ease-in-out infinite alternate; }
+  @keyframes boxShake{
+    from{ transform:rotate(-6deg) translate(-3px,0); }
+    to{ transform:rotate(6deg) translate(3px,-5px); }
+  }
+  .omikuji-box{ width:min(230px,62vw); height:auto; display:block; filter:drop-shadow(0 14px 18px rgba(0,0,0,.35)); }
+  .rattle{ transform-box:fill-box; transform-origin:50% 100%; }
+  .stage.phase-shake .rattle{ animation:rattle .27s ease-in-out infinite alternate; }
+  .stage.phase-shake .rattle.r2{ animation-duration:.22s; animation-delay:.1s; }
+  .stage.phase-shake .rattle.r3{ animation-duration:.32s; animation-delay:.04s; }
+  @keyframes rattle{
+    from{ transform:translateY(3px) rotate(-2.5deg); }
+    to{ transform:translateY(-5px) rotate(2.5deg); }
+  }
+  .hero-stick{ transform:translateY(62px); transition:transform 1.0s cubic-bezier(.2,1.45,.4,1); }
+  .stage.phase-stick .hero-stick,
+  .stage.phase-glow .hero-stick{ transform:translateY(0); }
+  .stage.phase-glow .hero-stick{ filter:drop-shadow(0 0 7px rgba(255,200,60,.95)); }
+  .stage-text{
+    position:relative; margin:6px 0 0; min-height:28px;
+    color:#ffe3b3; font-size:19px; font-weight:900; letter-spacing:.1em;
+    text-shadow:0 2px 0 rgba(0,0,0,.25);
+  }
+  @media (max-width:380px){
+    .kadomatsu{ width:48px; }
+    .mascot{ width:112px; height:112px; }
+    .cats{ gap:10px 10px; }
+    .cat{ font-size:14px; gap:6px; }
+  }
+  footer{ text-align:center; color:rgba(255,255,255,.8); font-size:12.5px; font-weight:700; margin-top:20px; line-height:1.8; }
+
+  /* confetti */
+  .confetti{ position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:10; }
+  .confetti i{
+    position:absolute; top:-16px; border-radius:50%;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform:translateY(110dvh) rotate(540deg); opacity:.9; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .result.show, .confetti i,
+    .stage.phase-shake .box-wrap, .stage.phase-shake .rattle,
+    .stage.phase-glow .rays{ animation:none !important; }
+    #drawBtn, .actions button, .hero-stick{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="hero-row">
+      <!-- 門松（左） -->
+      <svg class="kadomatsu" viewBox="0 0 80 120" aria-hidden="true">
+        <g stroke="#2c7a3a" stroke-width="3" stroke-linecap="round">
+          <path d="M40 52 L14 30"/><path d="M40 48 L22 20"/><path d="M40 48 L58 20"/><path d="M40 52 L66 30"/>
+        </g>
+        <polygon points="21,42 31,34 31,82 21,82" fill="#57b368" stroke="#2c7a3a" stroke-width="2.5"/>
+        <polygon points="49,42 59,34 59,82 49,82" fill="#57b368" stroke="#2c7a3a" stroke-width="2.5"/>
+        <polygon points="35,28 45,19 45,82 35,82" fill="#3f9e4d" stroke="#2c7a3a" stroke-width="2.5"/>
+        <g stroke="#2c7a3a" stroke-width="2.5">
+          <path d="M21 60 H31"/><path d="M49 60 H59"/><path d="M35 46 H45"/><path d="M35 64 H45"/>
+        </g>
+        <g fill="#e0453a">
+          <circle cx="16" cy="44" r="4"/><circle cx="64" cy="44" r="4"/>
+          <circle cx="26" cy="30" r="3.6"/><circle cx="54" cy="30" r="3.6"/>
+        </g>
+        <polygon points="15,82 65,82 60,114 20,114" fill="#dcb96e" stroke="#b98f3e" stroke-width="2.5"/>
+        <rect x="16.5" y="93" width="47" height="7" fill="#c62f24"/>
+        <circle cx="40" cy="96.5" r="5" fill="#e8b84b" stroke="#b97f14" stroke-width="2"/>
+      </svg>
+
+      <!-- 鏡餅 -->
+      <svg class="mascot" id="mascot" viewBox="0 0 200 200" role="img" aria-label="橙をのせた鏡餅">
+        <!-- 裏白の葉 -->
+        <path d="M100 54 C78 40 58 42 47 54 C61 65 84 65 100 54Z" fill="#2e9e5b"/>
+        <path d="M100 54 C122 40 142 42 153 54 C139 65 116 65 100 54Z" fill="#37b268"/>
+        <!-- 橙 -->
+        <path d="M100 18 C99 11 103 6 109 4" fill="none" stroke="#7a4a21" stroke-width="5" stroke-linecap="round"/>
+        <path d="M102 16 C112 3 130 1 138 7 C132 19 114 23 102 16Z" fill="#2e9e5b"/>
+        <circle cx="100" cy="37" r="20" fill="#f5821f" stroke="#d96a08" stroke-width="3"/>
+        <ellipse cx="92" cy="30" rx="7" ry="4.5" fill="#ffb35c" opacity=".85" transform="rotate(-24 92 30)"/>
+        <g fill="#e06f0a" opacity=".55">
+          <circle cx="88" cy="44" r="2"/><circle cx="110" cy="46" r="2"/><circle cx="114" cy="32" r="2"/>
+        </g>
+        <!-- 上の餅 -->
+        <path d="M56 84 C56 66 76 57 100 57 C124 57 144 66 144 84 C144 100 124 108 100 108 C76 108 56 100 56 84Z"
+              fill="#fffdf6" stroke="#e3d3b8" stroke-width="3"/>
+        <ellipse cx="80" cy="72" rx="13" ry="6" fill="#f3e8d2" opacity=".9" transform="rotate(-14 80 72)"/>
+        <!-- 下の餅 -->
+        <path d="M35 124 C35 102 64 93 100 93 C136 93 165 102 165 124 C165 146 136 155 100 155 C64 155 35 146 35 124Z"
+              fill="#fffdf6" stroke="#e3d3b8" stroke-width="3"/>
+        <ellipse cx="62" cy="110" rx="15" ry="7" fill="#f3e8d2" opacity=".9" transform="rotate(-14 62 110)"/>
+        <!-- 目 -->
+        <g>
+          <circle cx="82" cy="126" r="4.5" fill="#5b3a12"/>
+          <circle cx="118" cy="126" r="4.5" fill="#5b3a12"/>
+          <circle cx="83.6" cy="124.4" r="1.5" fill="#fff"/>
+          <circle cx="119.6" cy="124.4" r="1.5" fill="#fff"/>
+        </g>
+        <path d="M89 144 Q100 153 111 144" fill="none" stroke="#8a6a45" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="53" cy="139" r="7" fill="#ffb6a3" opacity=".9"/>
+        <circle cx="147" cy="139" r="7" fill="#ffb6a3" opacity=".9"/>
+        <!-- 紅い毛氈と三方 -->
+        <rect x="32" y="151" width="136" height="9" rx="4.5" fill="#c62f24"/>
+        <rect x="24" y="160" width="152" height="11" rx="4" fill="#dcb96e" stroke="#b98f3e" stroke-width="3"/>
+        <path d="M44 171 H156 L148 195 H52 Z
+                 M63 189 v-7 a8 8 0 0 1 16 0 v7 Z
+                 M121 189 v-7 a8 8 0 0 1 16 0 v7 Z"
+              fill="#cfa75c" stroke="#b98f3e" stroke-width="3" fill-rule="evenodd"/>
+      </svg>
+
+      <!-- 門松（右） -->
+      <svg class="kadomatsu" viewBox="0 0 80 120" aria-hidden="true">
+        <g stroke="#2c7a3a" stroke-width="3" stroke-linecap="round">
+          <path d="M40 52 L14 30"/><path d="M40 48 L22 20"/><path d="M40 48 L58 20"/><path d="M40 52 L66 30"/>
+        </g>
+        <polygon points="21,42 31,34 31,82 21,82" fill="#57b368" stroke="#2c7a3a" stroke-width="2.5"/>
+        <polygon points="49,42 59,34 59,82 49,82" fill="#57b368" stroke="#2c7a3a" stroke-width="2.5"/>
+        <polygon points="35,28 45,19 45,82 35,82" fill="#3f9e4d" stroke="#2c7a3a" stroke-width="2.5"/>
+        <g stroke="#2c7a3a" stroke-width="2.5">
+          <path d="M21 60 H31"/><path d="M49 60 H59"/><path d="M35 46 H45"/><path d="M35 64 H45"/>
+        </g>
+        <g fill="#e0453a">
+          <circle cx="16" cy="44" r="4"/><circle cx="64" cy="44" r="4"/>
+          <circle cx="26" cy="30" r="3.6"/><circle cx="54" cy="30" r="3.6"/>
+        </g>
+        <polygon points="15,82 65,82 60,114 20,114" fill="#dcb96e" stroke="#b98f3e" stroke-width="2.5"/>
+        <rect x="16.5" y="93" width="47" height="7" fill="#c62f24"/>
+        <circle cx="40" cy="96.5" r="5" fill="#e8b84b" stroke="#b97f14" stroke-width="2"/>
+      </svg>
+    </div>
+    <h1>おみくじ</h1>
+    <p class="lead">今年の運勢は何かな？</p>
+  </header>
+
+  <div class="draw-area">
+    <button id="drawBtn" type="button">おみくじを引く</button>
+  </div>
+
+  <!-- 引いている間の演出 -->
+  <div class="stage" id="stage" aria-hidden="true">
+    <div class="rays"></div>
+    <div class="box-wrap">
+      <svg class="omikuji-box" viewBox="0 0 240 252">
+        <!-- 筒の中でカタカタ鳴る棒 -->
+        <g class="rattle r1"><rect x="86" y="34" width="10" height="66" rx="5" fill="#e8cf9e" stroke="#b98f3e" stroke-width="2"/></g>
+        <g class="rattle r2"><rect x="100" y="26" width="10" height="74" rx="5" fill="#f2ddae" stroke="#b98f3e" stroke-width="2"/></g>
+        <g class="rattle r3"><rect x="132" y="30" width="10" height="70" rx="5" fill="#e8cf9e" stroke="#b98f3e" stroke-width="2"/></g>
+        <g class="rattle r1"><rect x="146" y="40" width="10" height="60" rx="5" fill="#f2ddae" stroke="#b98f3e" stroke-width="2"/></g>
+        <!-- 出てくる一本 -->
+        <g class="hero-stick" id="heroStick">
+          <rect x="113" y="14" width="15" height="92" rx="6" fill="#fff3d6" stroke="#b98f3e" stroke-width="2.5"/>
+          <path d="M113 20 a6 6 0 0 1 6-6 h3 a6 6 0 0 1 6 6 v9 h-15 Z" fill="#c62f24"/>
+        </g>
+        <!-- 筒のふちと穴 -->
+        <ellipse cx="120" cy="94" rx="60" ry="17" fill="#e8b84b" stroke="#b97f14" stroke-width="3"/>
+        <ellipse cx="120" cy="94" rx="46" ry="11.5" fill="#4a2408"/>
+        <!-- 筒の胴 -->
+        <path d="M60 94 L60 214 Q120 238 180 214 L180 94 Q120 112 60 94 Z"
+              fill="#b3271e" stroke="#7d1710" stroke-width="3"/>
+        <path d="M60 94 Q86 104 92 106 L92 226 Q74 222 60 214 Z" fill="#c93a2c"/>
+        <path d="M180 94 Q154 104 148 106 L148 226 Q166 222 180 214 Z" fill="#931d15"/>
+        <path d="M60 196 Q120 220 180 196 L180 214 Q120 238 60 214 Z" fill="#e8b84b"/>
+        <!-- 御神籤の札 -->
+        <rect x="99" y="122" width="42" height="86" rx="5" fill="#fffdf6" stroke="#e8b84b" stroke-width="3"/>
+        <text text-anchor="middle" font-family="'Kaisei Decol',serif" font-weight="700" font-size="24" fill="#33302a">
+          <tspan x="120" y="150">御</tspan>
+          <tspan x="120" y="178">神</tspan>
+          <tspan x="120" y="206">籤</tspan>
+        </text>
+      </svg>
+    </div>
+    <p class="stage-text" id="stageText">シャカシャカ…</p>
+  </div>
+
+  <section class="paper" id="paper" aria-live="polite">
+    <div class="paper-inner">
+      <div class="result" id="result">
+        <div class="seal" id="seal">謹賀<br>新年</div>
+        <p class="fortune-label">今年の運勢</p>
+        <p class="fortune" id="fortuneText"></p>
+        <p class="message" id="messageText"></p>
+
+        <div class="divider"><span>くわしく</span></div>
+        <div class="cats" id="cats"></div>
+
+        <div class="lucky">
+          <div class="box"><div class="k">ラッキーアイテム</div><div class="v" id="luckyItem"></div></div>
+          <div class="box"><div class="k">ラッキーカラー</div><div class="v" id="luckyColor"></div></div>
+        </div>
+
+        <p class="phrase"><span class="k">新年の一言</span><span id="phraseText"></span></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions" id="actions">
+    <button id="againBtn" type="button">もう一度引く</button>
+    <button id="saveBtn" type="button">画像で保存</button>
+  </div>
+  <p class="save-note" id="saveNote"></p>
+
+</div>
+
+<!-- 保存用画像のプレビュー -->
+<div class="img-overlay" id="imgOverlay" role="dialog" aria-modal="true" aria-label="おみくじ結果の画像">
+  <div class="img-overlay-inner">
+    <p>画像を長押しして保存できるよ</p>
+    <img id="resultImg" alt="おみくじの結果">
+    <div class="img-overlay-actions">
+      <button id="closeImgBtn" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- データ ---------- */
+  var FORTUNES = [
+    { rank:"大吉", weight:16,
+      messages:[
+        "新年早々、文句なしの大吉。格別な一年になりそう。今年やりたかったことを、今日のうちに始めてみて。",
+        "今年は最高の運気。迷ったら「やる」を選んで。うれしい知らせが届く年になりそう。",
+        "今年のあなたは明るくてまわりを照らす存在。自然と人が集まってくる一年になるよ。"
+      ]},
+    { rank:"中吉", weight:21,
+      messages:[
+        "いい流れで新年が始まるよ。あせらず一歩ずつ進めば、思ったより早く実りそう。",
+        "小さなうれしいことが重なる一年。ありがとうを多めに言うと運気アップ。",
+        "計画していたことが形になり始める予感。今年は下準備を丁寧に、ゆっくり進めてね。"
+      ]},
+    { rank:"小吉", weight:23,
+      messages:[
+        "ほっとするような、ちょうどいい一年。ゆるやかに、自分のペースで過ごしてね。",
+        "無理しなくて大丈夫。いつも通りが一番うまくいく年だよ。",
+        "身近な人との何気ない会話に、いいヒントが隠れていそう。"
+      ]},
+    { rank:"吉", weight:23,
+      messages:[
+        "最初は少し手間取っても、後半にぐっと良くなる一年。あきらめないで。",
+        "大変だった経験が、あとで効いてくる。今年の頑張りは無駄にならないよ。",
+        "さっぱりした気分で過ごせる一年。部屋の片付けや整理から始めると吉。"
+      ]},
+    { rank:"末吉", weight:14,
+      messages:[
+        "運気はゆっくり上向き。今年は無理せず、好きなことでリラックスしてね。",
+        "焦らなくて大丈夫。ほっと一息ついてから動こう。",
+        "小さな楽しみを見つけるのが上手な年。お気に入りをひとつ増やしてみて。"
+      ]},
+    { rank:"凶", weight:2,
+      messages:[
+        "おっと、凶。でも大丈夫。今年は慎重に進めば、ちゃんと実りがあるよ。",
+        "凶が出た年は、無理をしないのが一番の開運。早めに休む日を作ってね。",
+        "ちょっと注意が必要な一年。でも、気をつけていれば平気。おみくじは笑って結んでおこう。"
+      ]},
+    { rank:"大凶", weight:1,
+      messages:[
+        "大凶！でも伸びしろは最大。ここからは良くなるしかないよ。じっくり温めて、いい一年にしよう。",
+        "大凶は、ある意味レア。当たった人は笑いのネタをひとつ手に入れたも同然。今年は無理せず、ゆっくりいこう。",
+        "大凶でも心配なし、このおみくじは何回でも引き直せるよ。笑って結んで、もう一回どうぞ。"
+      ]}
+  ];
+
+  /* ラッキーアイテムは色々なもの（運勢とは別にランダム） */
+  var LUCKY_ITEMS = [
+    "みかん","鏡餅","羽子板","凧","お年玉袋",
+    "門松","しめ縄","だるま","招き猫","五円玉",
+    "お守り","ハンカチ","傘","マグカップ","紅茶",
+    "モカコーヒー","ブルーマウンテン","お餅","あめ玉","チョコレート",
+    "クッキー","本","ノート","ボールペン","鍵",
+    "イヤホン","スニーカー","帽子","マフラー","花束",
+    "観葉植物","星型のシール"
+  ];
+  var LUCKY_COLORS = [
+    "紅色","白","ゴールド","橙色","若葉グリーン",
+    "空色","さくらピンク","ぶどうパープル","山吹色","藍色"
+  ];
+  var PHRASES = [
+    "一年の計は元旦にあり。小さな目標をひとつ決めてみよう。",
+    "今年も、ちょっと休むのも大事な仕事のうちだよ。",
+    "甘いものは正義。自分にご褒美をあげてね。",
+    "迷ったら、楽しいほうを選んでみよう。",
+    "ありがとうは、何回言っても減らない魔法の言葉。",
+    "完璧じゃなくて大丈夫。7割できたら上出来。",
+    "深呼吸を3回。それだけで気持ちが整うよ。",
+    "誰かと比べなくていい。あなたの良さはあなただけのもの。",
+    "笑う門には、福来たる。",
+    "今年の小さな一歩が、来年の大きな実りになる。"
+  ];
+  /* 昔ながらのおみくじの項目。運勢の良さで文言が変わる */
+  var CATEGORIES = [
+    { name:"願望",   good:["叶う","思いのまま"],   mid:["時を待て","あせらない"],   bad:["今は待て","控えめに"] },
+    { name:"待人",   good:["来る","便りあり"],     mid:["遅れて来る","もう少し"],   bad:["来にくい","便りなし"] },
+    { name:"失物",   good:["出る","すぐ出る"],     mid:["探せば出る","近くにある"], bad:["出にくい","諦めも肝心"] },
+    { name:"旅行",   good:["順調","楽しめる"],     mid:["近場がよい","無理なく"],   bad:["控えめに","日を改めて"] },
+    { name:"学問",   good:["実る","はかどる"],     mid:["油断禁物","コツコツと"],   bad:["基礎から","あせらない"] },
+    { name:"恋愛",   good:["進展あり","実りそう"], mid:["あせらない","時を待て"],   bad:["控えめに","様子を見て"] },
+    { name:"争事",   good:["勝つ","丸く収まる"],   mid:["譲れば丸い","話し合いで"], bad:["避けよう","争い注意"] },
+    { name:"病気",   good:["治る","心配なし"],     mid:["無理しない","よく休んで"], bad:["養生が大事","早めに休め"] }
+  ];
+
+  /* ---------- 状態 ---------- */
+  var lastResult = null;
+  var drawing = false;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var drawBtn = $("drawBtn"), againBtn = $("againBtn"), saveBtn = $("saveBtn");
+  var paper = $("paper"), result = $("result");
+  var actions = $("actions"), saveNote = $("saveNote");
+  var imgOverlay = $("imgOverlay"), resultImg = $("resultImg");
+  var closeImgBtn = $("closeImgBtn");
+  var lastImageBlob = null, lastImageUrl = null;
+  var stage = $("stage"), stageText = $("stageText");
+
+  function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function pickFortune(){
+    var total = 0, i;
+    for(i = 0; i < FORTUNES.length; i++) total += FORTUNES[i].weight;
+    var r = Math.random() * total;
+    for(i = 0; i < FORTUNES.length; i++){
+      r -= FORTUNES[i].weight;
+      if(r < 0) return FORTUNES[i];
+    }
+    return FORTUNES[FORTUNES.length - 1];
+  }
+
+  /* 運勢の良さに応じて、項目ごとの文言の出やすさを変える */
+  function verdictFor(cat, rankIndex){
+    var base = [5,4,4,3,2,1,1][rankIndex];
+    var level = Math.max(1, Math.min(5, base + pick([-1,0,0,0,1])));
+    if(level >= 4) return pick(cat.good);
+    if(level === 3) return pick(cat.mid);
+    return pick(cat.bad);
+  }
+
+  function confetti(count){
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var box = document.createElement("div");
+    box.className = "confetti";
+    var colors = ["#e0453a","#f0ad2e","#ffffff","#8a5a33","#5b3a1e","#ffb6c1"];
+    for(var i = 0; i < count; i++){
+      var p = document.createElement("i");
+      var size = 7 + Math.random() * 9;
+      p.style.left = (Math.random() * 100) + "vw";
+      p.style.width = size + "px";
+      p.style.height = size + "px";
+      p.style.background = pick(colors);
+      p.style.animationDuration = (2.8 + Math.random() * 2) + "s";
+      p.style.animationDelay = (Math.random() * 0.6) + "s";
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(function(){ box.remove(); }, 5800);
+  }
+
+  function draw(){
+    if(drawing) return;
+    drawing = true;
+    saveNote.textContent = "";
+    drawBtn.disabled = true;
+    drawBtn.textContent = "シャカシャカ…";
+
+    var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* 筒を振って、棒が一本出てくる演出 */
+    if(!reduced){
+      paper.classList.remove("show");
+      actions.classList.remove("show");
+      stage.className = "stage show phase-shake";
+      stageText.textContent = "シャカシャカ…";
+      stage.scrollIntoView({ behavior:"smooth", block:"nearest" });
+      setTimeout(function(){
+        stage.className = "stage show phase-stick";
+        stageText.textContent = "カラン！一本出てきたよ";
+        drawBtn.textContent = "カラン！";
+        if(navigator.vibrate) navigator.vibrate(35);
+      }, 1650);
+      setTimeout(function(){
+        stage.className = "stage show phase-glow";
+        stageText.textContent = "ドキドキ…";
+        drawBtn.textContent = "ドキドキ…";
+      }, 2650);
+    }
+
+    setTimeout(function(){
+      stage.className = "stage";
+      var f = pickFortune();
+      var rankIndex = FORTUNES.indexOf(f);
+      var res = {
+        fortune: f,
+        message: pick(f.messages),
+        item: pick(LUCKY_ITEMS),
+        color: pick(LUCKY_COLORS),
+        phrase: pick(PHRASES),
+        cats: CATEGORIES.map(function(cat){
+          return { name: cat.name, verdict: verdictFor(cat, rankIndex) };
+        })
+      };
+      lastResult = res;
+
+      var fortuneEl = $("fortuneText");
+      fortuneEl.textContent = f.rank;
+      fortuneEl.className = "fortune" + (rankIndex >= 5 ? " bad" : "");
+      $("messageText").textContent = res.message;
+      $("luckyItem").textContent = res.item;
+      $("luckyColor").textContent = res.color;
+      $("phraseText").textContent = res.phrase;
+      $("cats").innerHTML = res.cats.map(function(c){
+        return '<div class="cat"><span class="name">' + c.name + '</span>' +
+               '<span class="verdict">' + c.verdict + '</span></div>';
+      }).join("");
+
+      paper.classList.add("show");
+      result.classList.remove("show");
+      void result.offsetWidth; /* アニメーション再開 */
+      result.classList.add("show");
+      actions.classList.add("show");
+      if(rankIndex < 5){
+        confetti(f.rank === "大吉" ? 70 : 26);
+      }
+
+      drawBtn.disabled = false;
+      drawBtn.textContent = "おみくじを引く";
+      drawing = false;
+
+      result.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+    }, reduced ? 60 : 3500);
+  }
+
+  /* 結果を画像（PNG）にして保存できるようにする */
+  function wrapLines(ctx, text, maxWidth){
+    var lines = [], line = "", i, ch;
+    for(i = 0; i < text.length; i++){
+      ch = text.charAt(i);
+      if(ctx.measureText(line + ch).width > maxWidth && line){
+        lines.push(line); line = ch;
+      } else {
+        line += ch;
+      }
+    }
+    if(line) lines.push(line);
+    return lines;
+  }
+
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function makeResultImage(){
+    var W = 1080, H = 1330;
+    var canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext("2d");
+    var r = lastResult, rankIndex = FORTUNES.indexOf(r.fortune);
+    var maru = '"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';
+    var serif = '"Kaisei Decol",serif';
+
+    /* 背景 */
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#9c1f26"); grad.addColorStop(1, "#641016");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(255,230,180,.16)";
+    var x, y;
+    for(y = 30; y < H; y += 68){
+      for(x = 30; x < W; x += 68){
+        ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    /* おみくじの紙 */
+    var px = 56, py = 56, pw = W - px * 2, ph = H - py * 2;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 18;
+    roundRect(ctx, px, py, pw, ph, 36);
+    ctx.fillStyle = "#fffdf6"; ctx.fill();
+    ctx.restore();
+    roundRect(ctx, px, py, pw, ph, 36);
+    ctx.strokeStyle = "#e8b84b"; ctx.lineWidth = 6; ctx.stroke();
+    roundRect(ctx, px + 16, py + 16, pw - 32, ph - 32, 24);
+    ctx.strokeStyle = "#ecd9ae"; ctx.lineWidth = 4; ctx.stroke();
+
+    var cx = W / 2, cy = py + 92;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+    /* 印 */
+    ctx.save();
+    ctx.translate(px + pw - 104, py + 104); ctx.rotate(6 * Math.PI / 180);
+    roundRect(ctx, -52, -52, 104, 104, 20);
+    ctx.fillStyle = "#c62f24"; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 4;
+    roundRect(ctx, -44, -44, 88, 88, 14); ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = "700 30px " + serif;
+    ctx.fillText("謹賀", 0, -18); ctx.fillText("新年", 0, 20);
+    ctx.restore();
+
+    ctx.fillStyle = "#6f6a5e"; ctx.font = "900 27px " + maru;
+    ctx.fillText("今 年 の 運 勢", cx, cy);
+    cy += 96;
+    ctx.fillStyle = rankIndex >= 5 ? "#44507a" : "#c62f24";
+    ctx.font = "700 152px " + serif;
+    ctx.fillText(r.fortune.rank, cx, cy);
+    cy += 118;
+
+    ctx.fillStyle = "#33302a"; ctx.font = "700 35px " + maru;
+    var msgLines = wrapLines(ctx, r.message, pw - 170);
+    msgLines.forEach(function(line){ ctx.fillText(line, cx, cy); cy += 58; });
+    cy += 26;
+
+    /* 区切り */
+    ctx.strokeStyle = "#ecd9ae"; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.moveTo(px + 70, cy); ctx.lineTo(cx - 92, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 92, cy); ctx.lineTo(px + pw - 70, cy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#b97f14"; ctx.font = "900 26px " + maru;
+    ctx.fillText("く わ し く", cx, cy);
+    cy += 58;
+
+    /* 項目（2列） */
+    ctx.font = "900 33px " + maru;
+    var colW = (pw - 150) / 2;
+    r.cats.forEach(function(c, i){
+      var colX = px + 75 + (i % 2) * colW;
+      var rowY = cy + Math.floor(i / 2) * 62;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#c62f24";
+      ctx.fillText(c.name, colX, rowY);
+      ctx.fillStyle = "#33302a"; ctx.font = "700 33px " + maru;
+      ctx.fillText(c.verdict, colX + ctx.measureText(c.name).width + 92, rowY);
+      ctx.font = "900 33px " + maru;
+    });
+    ctx.textAlign = "center";
+    cy += 62 * 4 + 26;
+
+    /* ラッキーアイテム・カラー */
+    var boxW = (pw - 150 - 22) / 2, boxH = 118;
+    [[px + 75, "ラッキーアイテム", r.item],
+     [px + 75 + boxW + 22, "ラッキーカラー", r.color]].forEach(function(b){
+      roundRect(ctx, b[0], cy, boxW, boxH, 24);
+      ctx.fillStyle = "#fdf0d3"; ctx.fill();
+      ctx.fillStyle = "#b97f14"; ctx.font = "900 24px " + maru;
+      ctx.fillText(b[1], b[0] + boxW / 2, cy + 34);
+      ctx.fillStyle = "#33302a"; ctx.font = "900 34px " + maru;
+      ctx.fillText(b[2], b[0] + boxW / 2, cy + 80);
+    });
+    cy += boxH + 52;
+
+    /* 新年の一言 */
+    ctx.fillStyle = "#c62f24"; ctx.font = "900 24px " + maru;
+    ctx.fillText("新 年 の 一 言", cx, cy);
+    cy += 48;
+    ctx.fillStyle = "#33302a"; ctx.font = "700 33px " + maru;
+    wrapLines(ctx, r.phrase, pw - 170).forEach(function(line){
+      ctx.fillText(line, cx, cy); cy += 54;
+    });
+
+    return canvas;
+  }
+
+  function saveResultImage(){
+    if(!lastResult) return;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "画像を作っているよ…";
+    /* Webフォントが読み込まれてから描く */
+    var ready = (document.fonts && document.fonts.ready) ?
+      document.fonts.ready : Promise.resolve();
+    ready.then(function(){
+      var canvas;
+      try{
+        canvas = makeResultImage();
+      }catch(e){
+        saveNote.textContent = "画像を作れなかったみたい。ごめんね";
+        saveBtn.disabled = false;
+        saveBtn.textContent = "画像で保存";
+        return;
+      }
+      /* data URL のダウンロードはスマホ／LINE内ブラウザで
+         無言で無効になることがあるため、Blobで用意しておく */
+      var show = function(blob){
+        lastImageBlob = blob || null;
+        if(lastImageUrl && lastImageUrl.indexOf("blob:") === 0){
+          URL.revokeObjectURL(lastImageUrl);
+        }
+        lastImageUrl = blob ? URL.createObjectURL(blob)
+                            : canvas.toDataURL("image/png");
+        resultImg.src = lastImageUrl;
+        imgOverlay.classList.add("show");
+        imgOverlay.scrollTop = 0;
+        saveNote.textContent = "";
+        saveBtn.disabled = false;
+        saveBtn.textContent = "画像で保存";
+      };
+      if(canvas.toBlob){
+        canvas.toBlob(function(blob){ show(blob); }, "image/png");
+      }else{
+        show(null);
+      }
+    });
+  }
+
+  drawBtn.addEventListener("click", draw);
+  againBtn.addEventListener("click", draw);
+  saveBtn.addEventListener("click", saveResultImage);
+  closeImgBtn.addEventListener("click", function(){
+    imgOverlay.classList.remove("show");
+  });
+  imgOverlay.addEventListener("click", function(e){
+    if(e.target === imgOverlay) imgOverlay.classList.remove("show");
+  });
+})();
+</script>
+</body>
+</html>
