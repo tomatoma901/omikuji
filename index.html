@@ -581,8 +581,9 @@
   var lastResult = null;
   var drawing = false;
   /* 猫吉の確率（‰＝0.1%単位）。初期0.1%、「もう一度引く」ごとに
-     0.1%ずつ上がって最大3%。「おみくじを引く」から引くと初期に戻る */
+     0.5%ずつ上がって最大3%。「おみくじを引く」から引くと初期に戻る */
   var CAT_BASE_PERMILLE = 1;
+  var CAT_STEP_PERMILLE = 5;
   var CAT_MAX_PERMILLE = 30;
   var catPermille = CAT_BASE_PERMILLE;
 
@@ -640,10 +641,10 @@
 
   function draw(isAgain){
     if(drawing) return;
-    /* 「もう一度引く」なら猫吉の確率を上げ（最大3%）、
+    /* 「もう一度引く」なら猫吉の確率を0.5%上げ（最大3%）、
        「おみくじを引く」からなら初期の0.1%にリセット */
     catPermille = isAgain ?
-      Math.min(CAT_MAX_PERMILLE, catPermille + 1) : CAT_BASE_PERMILLE;
+      Math.min(CAT_MAX_PERMILLE, catPermille + CAT_STEP_PERMILLE) : CAT_BASE_PERMILLE;
     drawing = true;
     saveNote.textContent = "";
     drawBtn.disabled = true;
