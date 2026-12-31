@@ -524,7 +524,7 @@
       ]}
   ];
 
-  /* 0.1%で出る、まぼろしの猫吉 */
+  /* 初期0.1%で出る、まぼろしの猫吉（確率は下の状態で管理） */
   var CAT_FORTUNE = { rank:"猫吉", special:true,
     messages:[
       "にゃんと！1000回に1回の猫吉。今日は猫みたいに、好きな場所で好きなことをして過ごすと運気アップ。",
@@ -580,6 +580,11 @@
   /* ---------- 状態 ---------- */
   var lastResult = null;
   var drawing = false;
+  /* 猫吉の確率（‰＝0.1%単位）。初期0.1%、「もう一度引く」ごとに
+     0.1%ずつ上がって最大1%。「おみくじを引く」から引くと初期に戻る */
+  var CAT_BASE_PERMILLE = 1;
+  var CAT_MAX_PERMILLE = 10;
+  var catPermille = CAT_BASE_PERMILLE;
 
   var $ = function(id){ return document.getElementById(id); };
   var drawBtn = $("drawBtn"), againBtn = $("againBtn"), saveBtn = $("saveBtn");
@@ -593,7 +598,7 @@
   function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
 
   function pickFortune(){
-    if(Math.random() < 0.001) return CAT_FORTUNE; /* 0.1%で猫吉 */
+    if(Math.random() < catPermille / 1000) return CAT_FORTUNE; /* 猫吉 */
     var total = 0, i;
     for(i = 0; i < FORTUNES.length; i++) total += FORTUNES[i].weight;
     var r = Math.random() * total;
@@ -633,8 +638,12 @@
     setTimeout(function(){ box.remove(); }, 5800);
   }
 
-  function draw(){
+  function draw(isAgain){
     if(drawing) return;
+    /* 「もう一度引く」なら猫吉の確率を上げ（最大1%）、
+       「おみくじを引く」からなら初期の0.1%にリセット */
+    catPermille = isAgain ?
+      Math.min(CAT_MAX_PERMILLE, catPermille + 1) : CAT_BASE_PERMILLE;
     drawing = true;
     saveNote.textContent = "";
     drawBtn.disabled = true;
@@ -950,8 +959,8 @@
     });
   }
 
-  drawBtn.addEventListener("click", draw);
-  againBtn.addEventListener("click", draw);
+  drawBtn.addEventListener("click", function(){ draw(false); });
+  againBtn.addEventListener("click", function(){ draw(true); });
   saveBtn.addEventListener("click", saveResultImage);
   closeImgBtn.addEventListener("click", function(){
     imgOverlay.classList.remove("show");
