@@ -115,6 +115,17 @@
     font-size:clamp(56px,16vw,76px); line-height:1.15; color:var(--red);
   }
   .fortune.bad{ color:var(--bad); }
+  .fortune.cat{ color:var(--orange-deep); }
+  .cat-peek{
+    display:none; position:absolute; left:2px; top:-6px; z-index:2;
+    width:88px; height:auto; transform:rotate(-6deg);
+    filter:drop-shadow(0 6px 8px rgba(0,0,0,.18));
+  }
+  .result.cat .cat-peek{ display:block; animation:catWiggle 1.6s ease-in-out .35s 2; }
+  @keyframes catWiggle{
+    0%,100%{ transform:rotate(-6deg); }
+    50%{ transform:rotate(2deg) translateY(-3px); }
+  }
   .message{
     margin:14px auto 0; max-width:38ch;
     font-size:16.5px; line-height:1.9; font-weight:700;
@@ -244,6 +255,7 @@
   @media (max-width:380px){
     .kadomatsu{ width:48px; }
     .mascot{ width:112px; height:112px; }
+    .cat-peek{ width:72px; }
     .cats{ gap:10px 10px; }
     .cat{ font-size:14px; gap:6px; }
   }
@@ -259,7 +271,7 @@
     to{ transform:translateY(110dvh) rotate(540deg); opacity:.9; }
   }
   @media (prefers-reduced-motion: reduce){
-    .result.show, .confetti i,
+    .result.show, .result.cat .cat-peek, .confetti i,
     .stage.phase-shake .box-wrap, .stage.phase-shake .rattle,
     .stage.phase-glow .rays{ animation:none !important; }
     #drawBtn, .actions button, .hero-stick{ transition:none; }
@@ -398,8 +410,32 @@
   <section class="paper" id="paper" aria-live="polite">
     <div class="paper-inner">
       <div class="result" id="result">
+        <!-- 猫吉のときだけひょっこり出てくる猫 -->
+        <svg class="cat-peek" viewBox="0 0 120 104" aria-hidden="true">
+          <polygon points="24,44 16,10 48,28" fill="#f6a13c" stroke="#d96a08" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="96,44 104,10 72,28" fill="#f6a13c" stroke="#d96a08" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="27,38 23,20 41,30" fill="#ffb6c1"/>
+          <polygon points="93,38 97,20 79,30" fill="#ffb6c1"/>
+          <ellipse cx="60" cy="62" rx="48" ry="38" fill="#f6a13c" stroke="#d96a08" stroke-width="3"/>
+          <g stroke="#d96a08" stroke-width="3.5" stroke-linecap="round">
+            <path d="M46 30 v9"/><path d="M60 27 v10"/><path d="M74 30 v9"/>
+          </g>
+          <ellipse cx="60" cy="80" rx="24" ry="15" fill="#fffdf6"/>
+          <circle cx="41" cy="60" r="4.6" fill="#5b3a12"/>
+          <circle cx="79" cy="60" r="4.6" fill="#5b3a12"/>
+          <circle cx="42.6" cy="58.4" r="1.5" fill="#fff"/>
+          <circle cx="80.6" cy="58.4" r="1.5" fill="#fff"/>
+          <path d="M55 73 h10 l-5 6 Z" fill="#e56b7f"/>
+          <path d="M60 79 q-1 6 -8 5 M60 79 q1 6 8 5" fill="none" stroke="#8a6a45" stroke-width="3" stroke-linecap="round"/>
+          <g stroke="#c98a4b" stroke-width="2.5" stroke-linecap="round">
+            <path d="M14 70 l18 3"/><path d="M16 82 l17 -2"/>
+            <path d="M106 70 l-18 3"/><path d="M104 82 l-17 -2"/>
+          </g>
+          <circle cx="26" cy="76" r="6" fill="#ffb6a3" opacity=".9"/>
+          <circle cx="94" cy="76" r="6" fill="#ffb6a3" opacity=".9"/>
+        </svg>
         <div class="seal" id="seal">謹賀<br>新年</div>
-        <p class="fortune-label">今年の運勢</p>
+        <p class="fortune-label" id="fortuneLabel">今年の運勢</p>
         <p class="fortune" id="fortuneText"></p>
         <p class="message" id="messageText"></p>
 
@@ -485,6 +521,21 @@
       ]}
   ];
 
+  /* 0.1%で出る、まぼろしの猫吉 */
+  var CAT_FORTUNE = { rank:"猫吉", special:true,
+    messages:[
+      "にゃんと！1000回に1回の猫吉。今日は猫みたいに、好きな場所で好きなことをして過ごすと運気アップ。",
+      "まぼろしの猫吉がひょっこり。今年は気まぐれでも大丈夫。ひらめいたら、するりと動いてみて。",
+      "猫吉参上。ごろごろ休む時間も、立派な開運。今年は自分のペースを大事にしてね。"
+    ]};
+  var CAT_ITEMS = ["猫じゃらし","肉球スタンプ","鈴の首輪","猫の置物","魚のおもちゃ"];
+  var CAT_COLORS = ["三毛猫カラー","みかん色","肉球ピンク"];
+  var CAT_PHRASES = [
+    "猫みたいに、休みたいときは堂々と休もう。",
+    "気まぐれは才能。ひらめきを信じてみて。",
+    "ごろごろする時間も、福を招く時間だよ。"
+  ];
+
   /* ラッキーアイテムは色々なもの（運勢とは別にランダム） */
   var LUCKY_ITEMS = [
     "みかん","鏡餅","羽子板","凧","お年玉袋",
@@ -539,6 +590,7 @@
   function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
 
   function pickFortune(){
+    if(Math.random() < 0.001) return CAT_FORTUNE; /* 0.1%で猫吉 */
     var total = 0, i;
     for(i = 0; i < FORTUNES.length; i++) total += FORTUNES[i].weight;
     var r = Math.random() * total;
@@ -562,7 +614,7 @@
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     var box = document.createElement("div");
     box.className = "confetti";
-    var colors = ["#e0453a","#f0ad2e","#ffffff","#8a5a33","#5b3a1e","#ffb6c1"];
+    var colors = ["#e0453a","#f0ad2e","#f5821f","#ffffff","#8a5a33","#5b3a1e","#ffb6c1"];
     for(var i = 0; i < count; i++){
       var p = document.createElement("i");
       var size = 7 + Math.random() * 9;
@@ -610,22 +662,27 @@
     setTimeout(function(){
       stage.className = "stage";
       var f = pickFortune();
-      var rankIndex = FORTUNES.indexOf(f);
+      var isCat = !!f.special;
+      var rankIndex = isCat ? 0 : FORTUNES.indexOf(f);
       var res = {
         fortune: f,
         message: pick(f.messages),
-        item: pick(LUCKY_ITEMS),
-        color: pick(LUCKY_COLORS),
-        phrase: pick(PHRASES),
+        item: isCat ? pick(CAT_ITEMS) : pick(LUCKY_ITEMS),
+        color: isCat ? pick(CAT_COLORS) : pick(LUCKY_COLORS),
+        phrase: isCat ? pick(CAT_PHRASES) : pick(PHRASES),
         cats: CATEGORIES.map(function(cat){
-          return { name: cat.name, verdict: verdictFor(cat, rankIndex) };
+          return { name: cat.name,
+                   verdict: verdictFor(cat, rankIndex) + (isCat ? "にゃ" : "") };
         })
       };
       lastResult = res;
 
       var fortuneEl = $("fortuneText");
       fortuneEl.textContent = f.rank;
-      fortuneEl.className = "fortune" + (rankIndex >= 5 ? " bad" : "");
+      fortuneEl.className = "fortune" +
+        (isCat ? " cat" : (rankIndex >= 5 ? " bad" : ""));
+      $("fortuneLabel").textContent = isCat ? "まぼろしの運勢" : "今年の運勢";
+      $("seal").innerHTML = isCat ? "にゃん<br>吉" : "謹賀<br>新年";
       $("messageText").textContent = res.message;
       $("luckyItem").textContent = res.item;
       $("luckyColor").textContent = res.color;
@@ -637,10 +694,13 @@
 
       paper.classList.add("show");
       result.classList.remove("show");
+      result.classList.toggle("cat", isCat);
       void result.offsetWidth; /* アニメーション再開 */
       result.classList.add("show");
       actions.classList.add("show");
-      if(rankIndex < 5){
+      if(isCat){
+        confetti(90);
+      }else if(rankIndex < 5){
         confetti(f.rank === "大吉" ? 70 : 26);
       }
 
@@ -683,6 +743,7 @@
     canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext("2d");
     var r = lastResult, rankIndex = FORTUNES.indexOf(r.fortune);
+    var isCat = !!r.fortune.special;
     var maru = '"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';
     var serif = '"Kaisei Decol",serif';
 
@@ -721,13 +782,71 @@
     ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 4;
     roundRect(ctx, -44, -44, 88, 88, 14); ctx.stroke();
     ctx.fillStyle = "#fff"; ctx.font = "700 30px " + serif;
-    ctx.fillText("謹賀", 0, -18); ctx.fillText("新年", 0, 20);
+    if(isCat){
+      ctx.fillText("にゃん", 0, -18); ctx.fillText("吉", 0, 20);
+    }else{
+      ctx.fillText("謹賀", 0, -18); ctx.fillText("新年", 0, 20);
+    }
     ctx.restore();
 
+    /* 猫吉のときだけ、左上に猫がひょっこり */
+    if(isCat){
+      ctx.save();
+      ctx.translate(px + 108, py + 112); ctx.rotate(-6 * Math.PI / 180);
+      ctx.lineJoin = "round"; ctx.lineWidth = 5;
+      ctx.fillStyle = "#f6a13c"; ctx.strokeStyle = "#d96a08";
+      ctx.beginPath();
+      ctx.moveTo(-40, -16); ctx.lineTo(-48, -58); ctx.lineTo(-10, -36);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(40, -16); ctx.lineTo(48, -58); ctx.lineTo(10, -36);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffb6c1";
+      ctx.beginPath();
+      ctx.moveTo(-36, -24); ctx.lineTo(-41, -46); ctx.lineTo(-20, -33);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(36, -24); ctx.lineTo(41, -46); ctx.lineTo(20, -33);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 54, 42, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#f6a13c"; ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#d96a08"; ctx.lineWidth = 4; ctx.lineCap = "round";
+      [[-16, -38, -16, -27], [0, -41, 0, -29], [16, -38, 16, -27]]
+        .forEach(function(s){
+          ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+        });
+      ctx.beginPath();
+      ctx.ellipse(0, 20, 27, 17, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#fffdf6"; ctx.fill();
+      ctx.fillStyle = "#5b3a12";
+      ctx.beginPath(); ctx.arc(-21, -3, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(21, -3, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(-19.2, -4.8, 1.7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(22.8, -4.8, 1.7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e56b7f";
+      ctx.beginPath();
+      ctx.moveTo(-6, 12); ctx.lineTo(6, 12); ctx.lineTo(0, 19);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#8a6a45"; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(-7, 19, 7, 0.15 * Math.PI, 0.95 * Math.PI); ctx.stroke();
+      ctx.beginPath(); ctx.arc(7, 19, 7, 0.05 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      ctx.strokeStyle = "#c98a4b"; ctx.lineWidth = 3;
+      [[-52, 8, -32, 11], [-50, 22, -31, 19],
+       [52, 8, 32, 11], [50, 22, 31, 19]].forEach(function(s){
+        ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
+      });
+      ctx.fillStyle = "rgba(255,182,163,.9)";
+      ctx.beginPath(); ctx.arc(-37, 15, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(37, 15, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
     ctx.fillStyle = "#6f6a5e"; ctx.font = "900 27px " + maru;
-    ctx.fillText("今 年 の 運 勢", cx, cy);
+    ctx.fillText(isCat ? "ま ぼ ろ し の 運 勢" : "今 年 の 運 勢", cx, cy);
     cy += 96;
-    ctx.fillStyle = rankIndex >= 5 ? "#44507a" : "#c62f24";
+    ctx.fillStyle = isCat ? "#d96a08" : (rankIndex >= 5 ? "#44507a" : "#c62f24");
     ctx.font = "700 152px " + serif;
     ctx.fillText(r.fortune.rank, cx, cy);
     cy += 118;
