@@ -729,93 +729,133 @@
     return noiseBuf;
   }
 
-  /* 木の棒同士が当たるような、短い「カチッ」 */
-  function playClickAt(t, freq, vol){
+  /* まるくて可愛い「ぽんっ」。音程が少し上がると弾む感じになる
+     （bendを1未満にすると、しょんぼり下がる音になる） */
+  function playPopAt(t, freq, vol, dur, bend){
     var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-    osc.type = "sine"; osc.frequency.value = freq;
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.07);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(
+      freq * (bend || 1.4), t + dur * 0.6);
+    g.gain.setValueAtTime(0.0008, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     osc.connect(g); g.connect(masterGain);
-    osc.start(t); osc.stop(t + 0.09);
-
-    var src = audioCtx.createBufferSource(); src.buffer = getNoise();
-    var bp = audioCtx.createBiquadFilter();
-    bp.type = "bandpass"; bp.frequency.value = freq * 1.5; bp.Q.value = 5;
-    var ng = audioCtx.createGain();
-    ng.gain.setValueAtTime(vol * 0.8, t);
-    ng.gain.exponentialRampToValueAtTime(0.0008, t + 0.045);
-    src.connect(bp); bp.connect(ng); ng.connect(masterGain);
-    src.start(t, Math.random() * 0.5); src.stop(t + 0.06);
+    osc.start(t); osc.stop(t + dur + 0.05);
   }
 
-  /* 筒を振る音：棒が中でカタカタ鳴る */
+  /* 筒を振る音：小さなビーズがころころ跳ねるような音 */
+  var PENTA = [1568, 1760, 2093, 2349.3, 2637, 3136];
   function playShakeSound(){
     if(!soundOn || !audioCtx) return;
     var t0 = audioCtx.currentTime + 0.02, t;
-    for(t = 0; t < 1.5; t += 0.055 + Math.random() * 0.055){
+    for(t = 0; t < 1.5; t += 0.065 + Math.random() * 0.06){
       var swell = 0.55 + 0.45 * Math.sin(Math.PI * Math.min(t / 1.5, 1));
-      playClickAt(t0 + t, 1300 + Math.random() * 1500,
-                  (0.035 + Math.random() * 0.055) * swell);
-      if(Math.random() < 0.6){
-        playClickAt(t0 + t + 0.028, 1500 + Math.random() * 1400,
-                    0.025 * swell);
+      var freq = pick(PENTA) * (0.94 + Math.random() * 0.12);
+      playPopAt(t0 + t, freq * 0.72,
+                (0.03 + Math.random() * 0.032) * swell, 0.12, 1.5);
+      if(Math.random() < 0.55){
+        playPopAt(t0 + t + 0.035, pick(PENTA) * 0.72,
+                  0.022 * swell, 0.1, 1.5);
+      }
+      /* ごく小さく「シャカッ」という質感も足す */
+      if(Math.random() < 0.5){
+        var src = audioCtx.createBufferSource(); src.buffer = getNoise();
+        var hp = audioCtx.createBiquadFilter();
+        hp.type = "highpass"; hp.frequency.value = 6500;
+        var ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(0.012 * swell, t0 + t);
+        ng.gain.exponentialRampToValueAtTime(0.0008, t0 + t + 0.05);
+        src.connect(hp); hp.connect(ng); ng.connect(masterGain);
+        src.start(t0 + t, Math.random() * 0.5); src.stop(t0 + t + 0.07);
       }
     }
   }
 
-  /* 棒が出る音：するっと滑って「カラン」 */
+  /* 棒が出る音：「ぴょんっ」と飛び出して、キラキラッ */
   function playStickSound(){
     if(!soundOn || !audioCtx) return;
     var t0 = audioCtx.currentTime;
-    var src = audioCtx.createBufferSource(); src.buffer = getNoise();
-    var bp = audioCtx.createBiquadFilter();
-    bp.type = "bandpass"; bp.Q.value = 2.2;
-    bp.frequency.setValueAtTime(700, t0);
-    bp.frequency.exponentialRampToValueAtTime(2600, t0 + 0.22);
-    var g = audioCtx.createGain();
-    g.gain.setValueAtTime(0.0008, t0);
-    g.gain.exponentialRampToValueAtTime(0.045, t0 + 0.1);
-    g.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.26);
-    src.connect(bp); bp.connect(g); g.connect(masterGain);
-    src.start(t0, Math.random() * 0.5); src.stop(t0 + 0.28);
-
-    playClickAt(t0 + 0.05, 1950, 0.16);
-    playClickAt(t0 + 0.16, 2450, 0.13);
-    playClickAt(t0 + 0.25, 1750, 0.07);
+    playPopAt(t0, 587.3, 0.15, 0.24, 2.2);
+    playPopAt(t0 + 0.13, 1046.5, 0.07, 0.16, 1.5);
+    playTone(2093, 0.16, 0.55, 0.075);
+    playTone(2637, 0.24, 0.65, 0.07);
+    playTone(3136, 0.33, 0.8, 0.05);
   }
 
+  /* オルゴールみたいな、まるくてキラッとした音 */
   function playTone(freq, delay, dur, vol){
     var t = audioCtx.currentTime + delay;
-    var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-    osc.type = "sine"; osc.frequency.value = freq;
-    g.gain.setValueAtTime(0.0008, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    osc.connect(g); g.connect(masterGain);
-    osc.start(t); osc.stop(t + dur + 0.05);
-    /* 倍音を少し足して鈴っぽく */
-    var osc2 = audioCtx.createOscillator(), g2 = audioCtx.createGain();
-    osc2.type = "sine"; osc2.frequency.value = freq * 2;
-    g2.gain.setValueAtTime(0.0008, t);
-    g2.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.012);
-    g2.gain.exponentialRampToValueAtTime(0.0008, t + dur * 0.55);
-    osc2.connect(g2); g2.connect(masterGain);
-    osc2.start(t); osc2.stop(t + dur * 0.55 + 0.05);
+    /* 高い音ほど少し控えめにして、耳に刺さらないように */
+    var v = vol * Math.min(1, Math.sqrt(1300 / freq));
+    [[1, 1, 1], [2, 0.28, 0.55], [3, 0.09, 0.32]].forEach(function(h){
+      var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.value = freq * h[0];
+      g.gain.setValueAtTime(0.0008, t);
+      g.gain.exponentialRampToValueAtTime(v * h[1], t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur * h[2]);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(t); osc.stop(t + dur * h[2] + 0.05);
+    });
   }
 
-  /* 結果が出る音：運勢に合わせて明るく／しっとり */
+  /* 猫吉のときの、小さな「にゃーん」 */
+  function playMeow(delay){
+    var t = audioCtx.currentTime + delay;
+    var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    var lp = audioCtx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 1700; lp.Q.value = 2;
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(720, t);
+    osc.frequency.exponentialRampToValueAtTime(990, t + 0.1);
+    osc.frequency.exponentialRampToValueAtTime(610, t + 0.34);
+    /* ふるえる感じを少しだけ */
+    var lfo = audioCtx.createOscillator(), lfoGain = audioCtx.createGain();
+    lfo.frequency.value = 26; lfoGain.gain.value = 16;
+    lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+    g.gain.setValueAtTime(0.0008, t);
+    g.gain.exponentialRampToValueAtTime(0.065, t + 0.045);
+    g.gain.setValueAtTime(0.065, t + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.4);
+    osc.connect(lp); lp.connect(g); g.connect(masterGain);
+    osc.start(t); osc.stop(t + 0.45);
+    lfo.start(t); lfo.stop(t + 0.45);
+  }
+
+  /* 結果が出る音：運勢に合わせて明るく／しょんぼり可愛く */
   function playResultSound(isCat, rankIndex){
     if(!soundOn || !audioCtx) return;
-    if(!isCat && rankIndex >= 5){ /* 凶・大凶は低めにそっと */
-      playTone(392, 0, 0.55, 0.09);
-      playTone(311.1, 0.24, 0.8, 0.09);
+    var t0 = audioCtx.currentTime;
+    if(!isCat && rankIndex >= 5){ /* 凶・大凶は「ぽよん…ぽよん」と下がる */
+      playPopAt(t0, 783.99, 0.1, 0.3, 0.72);
+      playPopAt(t0 + 0.24, 587.33, 0.1, 0.48, 0.66);
+      playTone(523.25, 0.3, 0.7, 0.045);
       return;
     }
-    var notes = isCat ? [1046.5, 1318.5, 1568, 2093, 2637]
-              : rankIndex === 0 ? [1046.5, 1318.5, 1568, 2093]
-              : [880, 1108.7, 1318.5];
+    var notes, step = 0.085, start = 0;
+    if(isCat){
+      playMeow(0);
+      notes = [1568, 2093, 2637, 3136];
+      start = 0.34;
+    }else if(rankIndex === 0){ /* 大吉は一番にぎやかに */
+      notes = [1046.5, 1318.5, 1568, 2093, 2637, 3136];
+      step = 0.075;
+    }else if(rankIndex <= 2){
+      notes = [1318.5, 1568, 2093, 2637];
+    }else{
+      notes = [1174.7, 1568, 2093];
+    }
     notes.forEach(function(freq, i){
-      playTone(freq, i * 0.09, 0.85, 0.11);
+      playTone(freq, start + i * step, 0.95, 0.11);
+      /* 下で小さく「ぽんっ」と弾ませる */
+      if(i % 2 === 0){
+        playPopAt(t0 + start + i * step, freq / 2, 0.045, 0.16, 1.45);
+      }
+    });
+    /* 最後にキラキラッと和音で締める */
+    var end = start + notes.length * step + 0.04;
+    [2093, 2637, 3136].forEach(function(freq){
+      playTone(freq, end, 1.2, 0.055);
     });
   }
 
@@ -844,8 +884,8 @@
       setTimeout(function(){
         stage.className = "stage show phase-stick";
         playStickSound();
-        stageText.textContent = "カラン！一本出てきたよ";
-        drawBtn.textContent = "カラン！";
+        stageText.textContent = "ぴょんっ！一本出てきたよ";
+        drawBtn.textContent = "ぴょんっ！";
         if(navigator.vibrate) navigator.vibrate(35);
       }, 1650);
       setTimeout(function(){
@@ -1153,7 +1193,9 @@
     if(soundOn){
       if(ensureAudio()){
         masterGain.gain.setTargetAtTime(0.9, audioCtx.currentTime, 0.02);
-        playTone(1318.5, 0, 0.3, 0.06); /* オンになった合図 */
+        /* オンになった合図に「ぽんっ、ぽんっ」 */
+        playPopAt(audioCtx.currentTime, 880, 0.09, 0.16, 1.5);
+        playPopAt(audioCtx.currentTime + 0.1, 1174.7, 0.09, 0.2, 1.5);
       }
     }else if(audioCtx && masterGain){
       masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
