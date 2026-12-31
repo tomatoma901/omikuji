@@ -117,10 +117,13 @@
   .fortune.bad{ color:var(--bad); }
   .fortune.cat{ color:var(--orange-deep); }
   .cat-peek{
-    display:none; position:absolute; left:2px; top:-6px; z-index:2;
-    width:88px; height:auto; transform:rotate(-6deg);
+    display:none; position:absolute; left:-14px; top:-18px; z-index:0;
+    width:76px; height:auto; transform:rotate(-6deg);
     filter:drop-shadow(0 6px 8px rgba(0,0,0,.18));
   }
+  /* 猫吉の文字は猫より手前に置き、重なっても読めるようにする */
+  .result.cat .fortune-label,
+  .result.cat .fortune{ position:relative; z-index:1; }
   .result.cat .cat-peek{ display:block; animation:catWiggle 1.6s ease-in-out .35s 2; }
   @keyframes catWiggle{
     0%,100%{ transform:rotate(-6deg); }
@@ -255,7 +258,7 @@
   @media (max-width:380px){
     .kadomatsu{ width:48px; }
     .mascot{ width:112px; height:112px; }
-    .cat-peek{ width:72px; }
+    .cat-peek{ width:66px; left:-14px; top:-18px; }
     .cats{ gap:10px 10px; }
     .cat{ font-size:14px; gap:6px; }
   }
