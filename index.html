@@ -684,7 +684,7 @@
       fortuneEl.textContent = f.rank;
       fortuneEl.className = "fortune" +
         (isCat ? " is-cat" : (rankIndex >= 5 ? " bad" : ""));
-      $("fortuneLabel").textContent = isCat ? "まぼろしの運勢" : "今年の運勢";
+      $("fortuneLabel").textContent = "今年の運勢";
       $("seal").innerHTML = isCat ? "にゃん<br>吉" : "謹賀<br>新年";
       $("messageText").textContent = res.message;
       $("luckyItem").textContent = res.item;
@@ -847,7 +847,7 @@
     }
 
     ctx.fillStyle = "#6f6a5e"; ctx.font = "900 27px " + maru;
-    ctx.fillText(isCat ? "ま ぼ ろ し の 運 勢" : "今 年 の 運 勢", cx, cy);
+    ctx.fillText("今 年 の 運 勢", cx, cy);
     cy += 96;
     ctx.fillStyle = isCat ? "#d96a08" : (rankIndex >= 5 ? "#44507a" : "#c62f24");
     ctx.font = "700 152px " + serif;
